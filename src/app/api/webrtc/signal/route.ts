@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from 'next/server';
 import { connectToDatabase } from '@/lib/db';
 import { getUserFromRequest } from '@/lib/auth';
 import { Signal } from '@/models';
+import { roomAllowed } from '@/lib/session-access';
 
 export async function GET(req: NextRequest) {
   try {
@@ -20,6 +21,7 @@ export async function GET(req: NextRequest) {
       return NextResponse.json({ error: 'Room ID is required' }, { status: 400 });
     }
 
+    if (!await roomAllowed(authUser, roomId)) return NextResponse.json({ error: 'Room not found' }, { status: 404 });
     const filter: Record<string, unknown> = {
       roomId,
       senderId: { $ne: authUser.userId }, // Get signals from other peer(s)
@@ -53,6 +55,7 @@ export async function POST(req: NextRequest) {
       return NextResponse.json({ error: 'roomId, type, and data are required' }, { status: 400 });
     }
 
+    if (!await roomAllowed(authUser, roomId)) return NextResponse.json({ error: 'Room not found' }, { status: 404 });
     const signalData = typeof data === 'string' ? data : JSON.stringify(data);
 
     const signal = await Signal.create({
@@ -84,7 +87,8 @@ export async function DELETE(req: NextRequest) {
       return NextResponse.json({ error: 'Room ID is required' }, { status: 400 });
     }
 
-    await Signal.deleteMany({ roomId });
+    if (!await roomAllowed(authUser, roomId)) return NextResponse.json({ error: 'Room not found' }, { status: 404 });
+    await Signal.deleteMany({ roomId, senderId: authUser.userId });
 
     return NextResponse.json({ message: 'Signals cleared for room' });
   } catch (error: unknown) {

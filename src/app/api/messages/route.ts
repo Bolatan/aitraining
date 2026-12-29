@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from 'next/server';
 import { connectToDatabase } from '@/lib/db';
 import { getUserFromRequest } from '@/lib/auth';
 import { Message, Session } from '@/models';
+import { roomAllowed } from '@/lib/session-access';
 
 export async function GET(req: NextRequest) {
   try {
@@ -19,6 +20,7 @@ export async function GET(req: NextRequest) {
 
     let filter: Record<string, unknown> = {};
 
+    if ((roomId || sessionId) && !await roomAllowed(authUser, roomId, sessionId)) return NextResponse.json({ error: 'Session not found' }, { status: 404 });
     if (roomId) {
       filter.roomId = roomId;
     } else if (sessionId) {
@@ -67,6 +69,8 @@ export async function POST(req: NextRequest) {
       return NextResponse.json({ error: 'Message content cannot be empty' }, { status: 400 });
     }
 
+    if ((roomId || sessionId) && !await roomAllowed(authUser, roomId, sessionId)) return NextResponse.json({ error: 'Session not found' }, { status: 404 });
+    if (!roomId && !sessionId && !receiverId) return NextResponse.json({ error: 'Recipient required' }, { status: 400 });
     let targetRoomId = roomId;
     if (sessionId && !targetRoomId) {
       const sessionObj = await Session.findById(sessionId);

@@ -12,7 +12,7 @@ export async function GET(req: NextRequest) {
 
     await connectToDatabase();
 
-    const users = await User.find({}).select('-passwordHash').sort({ createdAt: -1 });
+    const users = await User.find({}).select('name email isAdmin isAuthorized role tutorId createdAt verificationRequired emailVerifiedAt').sort({ createdAt: -1 });
     const modules = await ModuleModel.find({}).sort({ order: 1 });
     const allProgress = await Progress.find({});
     const capstones = await CapstoneSubmission.find({});

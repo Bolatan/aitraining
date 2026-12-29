@@ -27,7 +27,7 @@ interface ILesson {
 interface IQuizQuestion {
   questionText: string;
   options: string[];
-  correctAnswerIndex: number;
+  correctAnswerIndex?: number;
 }
 
 interface IModule {
@@ -74,6 +74,7 @@ export default function DashboardPage() {
     score: number;
     correctCount: number;
     totalQuestions: number;
+    review: { question: string; selected: string; correct: string; isCorrect: boolean }[];
   } | null>(null);
   const [submittingQuiz, setSubmittingQuiz] = useState(false);
   const [actionError, setActionError] = useState('');
@@ -99,7 +100,8 @@ export default function DashboardPage() {
       setModules(modulesData.modules || []);
 
       if (modulesData.modules && modulesData.modules.length > 0) {
-        setSelectedSlug(modulesData.modules[0].slug);
+        const desired = new URLSearchParams(window.location.search).get("module");
+        setSelectedSlug(modulesData.modules.find((m: IModule) => m.slug === desired)?.slug || modulesData.modules[0].slug);
       }
 
       if (authData.user.isAuthorized || authData.user.isAdmin) {
@@ -128,7 +130,7 @@ export default function DashboardPage() {
   const selectedProgress = selectedModule ? progress[selectedModule._id] : undefined;
 
   const totalSections = modules.filter((m) => !m.isToolkit).length;
-  const completedCount = Object.values(progress).filter((p) => p.completed).length;
+  const completedCount = modules.filter(m => !m.isToolkit && progress[m._id]?.completed).length;
   const progressPercent = totalSections > 0 ? Math.min(100, Math.round((completedCount / totalSections) * 100)) : 0;
 
   const handleSelectOption = (questionIdx: number, optionIdx: number) => {
@@ -164,6 +166,7 @@ export default function DashboardPage() {
         score: data.score,
         correctCount: data.correctCount,
         totalQuestions: data.totalQuestions,
+        review: data.review || [],
       });
 
       setProgress((prev) => ({
@@ -381,12 +384,12 @@ export default function DashboardPage() {
             </Link>
 
             <Link
-              href="/capstone"
+              href="/learning"
               className="w-full p-3.5 rounded-xl bg-gradient-to-r from-amber-500/10 to-purple-500/10 border border-amber-500/30 hover:border-amber-400 text-amber-300 flex items-center justify-between transition-colors block text-xs font-semibold"
             >
               <div className="flex items-center space-x-2">
                 <Award className="w-4 h-4 text-amber-400" />
-                <span>Capstone Submission Portal</span>
+                <span>Learning Hub</span>
               </div>
               <ChevronRight className="w-4 h-4" />
             </Link>
@@ -408,7 +411,7 @@ export default function DashboardPage() {
                   Course Authorization Pending
                 </h2>
                 <p className="text-xs text-slate-300 mt-2 leading-relaxed">
-                  Students can self-register and view the dashboard roadmap, but accessing module content requires an authorization token granted by the instructor or administrator.
+                  Students can view the roadmap; enrol using a secure access code, corporate invitation or online payment.
                 </p>
               </div>
 
@@ -421,7 +424,7 @@ export default function DashboardPage() {
                     type="text"
                     value={tokenInput}
                     onChange={(e) => setTokenInput(e.target.value)}
-                    placeholder="e.g. COURSE2025"
+                    placeholder="Paste your access code"
                     className="flex-1 px-3.5 py-2.5 rounded-xl bg-[#1B2330] border border-slate-700 text-xs text-white placeholder-slate-500 focus:outline-none focus:ring-1 focus:ring-amber-500 uppercase tracking-wider font-mono"
                   />
                   <button
@@ -449,7 +452,7 @@ export default function DashboardPage() {
 
                 <div className="pt-2 text-[11px] text-slate-400 font-mono space-y-1 border-t border-slate-800/80 mt-3">
                   <p className="text-slate-300 font-sans font-semibold">How to activate access:</p>
-                  <p>• Enter an authorization token granted by your instructor (e.g. COURSE2025).</p>
+                  <p>• Enter a single-use access code from your administrator.</p>
                   <p>• Alternatively, contact your instructor to approve your account directly.</p>
                 </div>
               </form>
@@ -640,10 +643,14 @@ export default function DashboardPage() {
                     ))}
                   </div>
 
+                  {quizResult?.submitted && <div className="rounded border border-indigo-500/30 p-4 space-y-2">
+                    <h4 className="font-semibold">Quiz answer review</h4>
+                    {quizResult.review.map((r, i) => <div key={i} className="text-xs border-b border-slate-700 pb-2"><p>{i+1}. {r.question}</p><p className={r.isCorrect ? 'text-emerald-400' : 'text-amber-300'}>Your answer: {r.selected}</p><p className="text-emerald-400">Correct answer: {r.correct}</p></div>)}
+                  </div>}
                   <div className="pt-2 flex items-center justify-between">
                     <button
                       onClick={handleQuizSubmit}
-                      disabled={submittingQuiz}
+                      disabled={submittingQuiz || Object.keys(quizAnswers).length !== selectedModule.quiz.length}
                       className="px-5 py-2.5 rounded-lg bg-indigo-600 hover:bg-indigo-500 text-white text-xs font-semibold shadow-md transition-colors disabled:opacity-50"
                     >
                       {submittingQuiz ? 'Evaluating Answers...' : 'Submit Quiz Answers'}

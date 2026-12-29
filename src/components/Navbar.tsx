@@ -6,7 +6,7 @@ import { useRouter, usePathname } from 'next/navigation';
 import { BookOpen, ShieldCheck, LogOut, Key, CheckCircle, LayoutDashboard, Award, Calendar } from 'lucide-react';
 
 export default function Navbar() {
-  const [user, setUser] = useState<{ name: string; email: string; isAdmin: boolean; isAuthorized: boolean } | null>(null);
+  const [user, setUser] = useState<{ name: string; email: string; isAdmin: boolean; isAuthorized: boolean; role?: string } | null>(null);
   const [loading, setLoading] = useState(true);
   const router = useRouter();
   const pathname = usePathname();
@@ -80,6 +80,7 @@ export default function Navbar() {
                   <span>Dashboard</span>
                 </Link>
 
+                <Link href="/learning" className="text-sm text-indigo-300 hover:text-white">Learning hub</Link>
                 <Link
                   href="/capstone"
                   className={`text-sm font-medium flex items-center space-x-1.5 transition-colors ${
@@ -100,6 +101,7 @@ export default function Navbar() {
                   <span>Sessions & Meet</span>
                 </Link>
 
+                {user.role === 'tutor' && <Link href="/manage" className="text-sm text-indigo-300">Tutor dashboard</Link>}
                 {user.isAdmin && (
                   <Link
                     href="/admin"
@@ -134,6 +136,7 @@ export default function Navbar() {
                     )}
                   </span>
                 </div>
+                <Link href={user.isAdmin || user.role === "tutor" ? "/manage" : "/learning"} className="md:hidden text-xs text-indigo-300">Workspace</Link>
                 <button
                   onClick={handleLogout}
                   className="px-3 py-1.5 text-xs font-medium text-slate-300 hover:text-white bg-slate-800 hover:bg-slate-700 rounded-md border border-slate-700 transition-colors flex items-center space-x-1"

@@ -1,119 +1,27 @@
 import { NextRequest, NextResponse } from 'next/server';
-import { connectToDatabase } from '@/lib/db';
+import { getUserFromRequest } from '@/lib/auth';
+import { AccessGrant } from '@/models/lms';
 import { User } from '@/models';
-import { getUserFromRequest, signToken } from '@/lib/auth';
-
-const VALID_TOKENS = [
-  'COURSE2025',
-  'LEARN2025',
-  'ELEARN2025',
-  'TOKEN123',
-  'PASSPHRASE',
-  'AUTH2025',
-  'AUTH-2025',
-  'AUTHORIZE',
-  'GRANT-ACCESS',
-  'FULLACCESS',
-  'ADMIN123',
-  'ADMIN123456',
-];
+import { hashSecret } from '@/lib/lms-core';
+import { HttpError, rateLimit } from '@/lib/lms-security';
 
 export async function POST(req: NextRequest) {
   try {
-    const payload = await getUserFromRequest(req);
-    if (!payload) {
-      return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
-    }
-
+    const user = await getUserFromRequest(req);
+    if (!user) throw new HttpError(401, 'Sign in first.');
+    if (user.verificationRequired && !user.emailVerified) throw new HttpError(403, 'Verify your email first.');
+    if (user.isAuthorized) return NextResponse.json({ message: 'Account is already authorized.' });
+    await rateLimit('redeem:' + user.userId, 10);
     const { token } = await req.json();
-    if (!token || typeof token !== 'string' || !token.trim()) {
-      return NextResponse.json({ error: 'Authorization token is required' }, { status: 400 });
-    }
-
-    const cleanedToken = token.trim();
-    const upperToken = cleanedToken.toUpperCase();
-
-    await connectToDatabase();
-
-    const user = await User.findById(payload.userId);
-    if (!user) {
-      return NextResponse.json({ error: 'User not found' }, { status: 404 });
-    }
-
-    if (user.isAuthorized) {
-      return NextResponse.json({
-        message: 'Account is already authorized',
-        user: {
-          id: user._id.toString(),
-          name: user.name,
-          email: user.email,
-          isAdmin: user.isAdmin,
-          isAuthorized: true,
-        },
-      });
-    }
-
-    const envTokens = [
-      process.env.COURSE_AUTHORIZATION_TOKEN,
-      process.env.AUTHORIZATION_TOKEN,
-      process.env.COURSE_TOKEN,
-    ]
-      .filter(Boolean)
-      .map((t) => (t as string).trim().toUpperCase());
-
-    const isMatch =
-      VALID_TOKENS.includes(upperToken) ||
-      envTokens.includes(upperToken) ||
-      user._id.toString().toUpperCase() === upperToken ||
-      user.email.toUpperCase() === upperToken ||
-      (user.get('authorizationToken') &&
-        (user.get('authorizationToken') as string).toUpperCase() === upperToken);
-
-    if (!isMatch) {
-      return NextResponse.json(
-        { error: 'Invalid authorization token. Please enter a valid token granted by your instructor.' },
-        { status: 400 }
-      );
-    }
-
-    user.isAuthorized = true;
-    await user.save();
-
-    const newTokenPayload = {
-      userId: user._id.toString(),
-      email: user.email,
-      name: user.name,
-      isAdmin: user.isAdmin,
-      isAuthorized: true,
-    };
-
-    const jwtToken = signToken(newTokenPayload);
-
-    const updatedUser = {
-      id: user._id.toString(),
-      name: user.name,
-      email: user.email,
-      isAdmin: user.isAdmin,
-      isAuthorized: true,
-    };
-
-    const response = NextResponse.json({
-      message: 'Authorization token accepted! Course content unlocked.',
-      user: updatedUser,
-    });
-
-    response.cookies.set({
-      name: 'token',
-      value: jwtToken,
-      httpOnly: true,
-      path: '/',
-      sameSite: 'lax',
-      maxAge: 7 * 24 * 60 * 60,
-    });
-
-    return response;
-  } catch (error: unknown) {
-    console.error('Token redemption error:', error);
-    return NextResponse.json({ error: 'Internal server error' }, { status: 500 });
+    if (typeof token !== 'string' || !/^[a-f0-9]{64}$/i.test(token.trim())) throw new HttpError(400, 'Invalid or expired access code.');
+    const grant = await AccessGrant.findOneAndUpdate({
+      hash: hashSecret(token.trim().toLowerCase()), expiresAt: { $gt: new Date() }, revokedAt: null,
+      $and: [{ $or: [{ email: null }, { email: user.email }] }, { redeemedBy: null }],
+    }, { $set: { redeemedBy: user.userId, redeemedAt: new Date() } }, { new: true });
+    if (!grant) throw new HttpError(400, 'Invalid or expired access code.');
+    await User.updateOne({ _id: user.userId }, { $set: { isAuthorized: true } });
+    return NextResponse.json({ message: 'Access code accepted. Course content unlocked.' });
+  } catch (error) {
+    return NextResponse.json({ error: error instanceof HttpError ? error.message : 'Access code redemption failed.' }, { status: error instanceof HttpError ? error.status : 500 });
   }
 }

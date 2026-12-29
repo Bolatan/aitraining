@@ -45,6 +45,7 @@ export async function POST(req: NextRequest) {
       return NextResponse.json({ error: 'moduleId and quiz array are required' }, { status: 400 });
     }
 
+    if (quiz.length !== 10) return NextResponse.json({ error: "Every module must have exactly 10 quiz questions." }, { status: 400 });
     // Validate quiz questions format
     for (let i = 0; i < quiz.length; i++) {
       const q = quiz[i];

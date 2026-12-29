@@ -338,7 +338,7 @@ export default function AdminPage() {
                 Admin Governance & Quiz Portal
               </h1>
               <p className="text-xs text-slate-400">
-                Manage student token access, approve module progress, and create/assign module quizzes.
+                Monitor individual student progress, approve modules, and manage course access and quizzes.
               </p>
             </div>
           </div>
@@ -351,6 +351,7 @@ export default function AdminPage() {
               <ShieldCheck className="w-3.5 h-3.5" />
               <span>Schedule Mentorship Sessions</span>
             </a>
+            <a href="/manage" className="inline-flex px-4 py-2 rounded-lg bg-indigo-600 text-white text-xs font-semibold">Student progress reports & training management</a>
 
             <button
               onClick={() => {

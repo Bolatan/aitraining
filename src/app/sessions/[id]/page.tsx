@@ -64,6 +64,7 @@ export default function MeetingRoomPage() {
   } | null>(null);
 
   const [session, setSession] = useState<ISession | null>(null);
+  const isHost = !!currentUser && (session?.adminId?._id === currentUser.id);
   const [messages, setMessages] = useState<IMessage[]>([]);
   const [newMessage, setNewMessage] = useState('');
   const [loading, setLoading] = useState(true);
@@ -203,7 +204,7 @@ export default function MeetingRoomPage() {
       };
 
       // Create Offer if Admin/Host or initiate call
-      if (currentUser?.isAdmin) {
+      if (isHost) {
         const offer = await pc.createOffer();
         await pc.setLocalDescription(offer);
 
@@ -244,7 +245,7 @@ export default function MeetingRoomPage() {
 
           const payload = JSON.parse(sig.data);
 
-          if (sig.type === 'offer' && !currentUser?.isAdmin) {
+          if (sig.type === 'offer' && !isHost) {
             await pc.setRemoteDescription(new RTCSessionDescription(payload));
             const answer = await pc.createAnswer();
             await pc.setLocalDescription(answer);
@@ -258,7 +259,7 @@ export default function MeetingRoomPage() {
                 data: answer,
               }),
             });
-          } else if (sig.type === 'answer' && currentUser?.isAdmin) {
+          } else if (sig.type === 'answer' && isHost) {
             if (pc.signalingState !== 'stable') {
               await pc.setRemoteDescription(new RTCSessionDescription(payload));
             }
@@ -556,7 +557,7 @@ export default function MeetingRoomPage() {
                   )}
                   <div className="absolute bottom-2 left-2 bg-slate-950/80 backdrop-blur-md px-2.5 py-1 rounded-md border border-slate-800 text-[10px] font-semibold text-white">
                     <span>
-                      {currentUser?.isAdmin
+                      {isHost
                         ? session.studentId?.name || 'Student'
                         : session.adminId?.name || 'Instructor'}
                     </span>
