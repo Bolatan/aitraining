@@ -2,6 +2,7 @@ import { RateBucket, CompanyMember } from '@/models/lms';
 import { User } from '@/models';
 import { hashSecret } from './lms-core';
 import type { TokenPayload } from './auth';
+import { getSmtpConfig, sendSmtpEmail } from './smtp-mail';
 
 export class HttpError extends Error {
   constructor(public status: number, message: string) { super(message); }
@@ -49,12 +50,13 @@ export function appUrl(path: string) {
   return new URL(path, base).href;
 }
 export async function sendEmail(to: string, subject: string, text: string, idempotencyKey?: string) {
-  const apiKey = process.env.RESEND_API_KEY, from = process.env.EMAIL_FROM;
-  if (!apiKey || !from) throw new HttpError(503, 'Email delivery is not configured.');
-  const response = await fetch('https://api.resend.com/emails', {
-    method: 'POST',
-    headers: { Authorization: 'Bearer ' + apiKey, 'Content-Type': 'application/json', ...(idempotencyKey ? { 'Idempotency-Key': idempotencyKey } : {}) },
-    body: JSON.stringify({ from, to: [to], subject, text }), signal: AbortSignal.timeout(15000),
-  });
-  if (!response.ok) throw new HttpError(502, 'Email delivery failed. Please retry later.');
+  const config = getSmtpConfig();
+  if (!config) throw new HttpError(503, 'Email delivery is not configured.');
+  // A stable Message-ID helps trace reminder retries; SMTP does not guarantee deduplication.
+  const messageId = idempotencyKey ? `<${hashSecret(idempotencyKey)}@${new URL(appUrl('/')).hostname}>` : undefined;
+  try {
+    await sendSmtpEmail(config, to, subject, text, messageId);
+  } catch {
+    throw new HttpError(502, 'Email delivery failed. Please retry later.');
+  }
 }

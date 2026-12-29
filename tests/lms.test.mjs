@@ -62,3 +62,38 @@ test('links reject unsafe schemes and CSV neutralizes formulas',()=>{
  assert.equal(csvCell('=SUM(1,2)'),'"\'=SUM(1,2)"');
  assert.equal(csvCell('a"b'),'"a""b"');
 });
+
+const { getSmtpConfig, smtpConfigured, sendSmtpEmail } = await import('../src/lib/smtp-mail.ts');
+const { default: nodemailer } = await import('nodemailer');
+const smtpEnv = { SMTP_HOST: 'smtp.example.test', SMTP_USER: 'mailer@example.test', SMTP_PASS: 'test-secret', EMAIL_FROM: 'Training <mailer@example.test>' };
+test('SMTP configuration requires authentication and explicit encrypted transport', () => {
+  assert.equal(smtpConfigured({}), false);
+  assert.equal(smtpConfigured({ ...smtpEnv, SMTP_PASS: '' }), false);
+  assert.equal(smtpConfigured({ ...smtpEnv, SMTP_PORT: 'invalid' }), false);
+  assert.equal(smtpConfigured({ ...smtpEnv, SMTP_SECURE: 'yes' }), false);
+  const starttls = getSmtpConfig(smtpEnv);
+  assert.equal(starttls.options.port, 587);
+  assert.equal(starttls.options.secure, false);
+  assert.equal(starttls.options.requireTLS, true);
+  assert.equal(starttls.options.tls.rejectUnauthorized, true);
+  const implicit = getSmtpConfig({ ...smtpEnv, SMTP_PORT: '465' });
+  assert.equal(implicit.options.secure, true);
+  assert.equal(implicit.options.requireTLS, false);
+  assert.equal(smtpConfigured({ ...smtpEnv, SMTP_PASS: '', SMTP_PASSWORD: 'test-secret', EMAIL_FROM: '', SMTP_FROM: 'mailer@example.test' }), true);
+});
+test('Nodemailer sends the requested message and rejects unaccepted delivery', async (t) => {
+  const config = getSmtpConfig(smtpEnv);
+  let sent, closed = 0, accepted = true;
+  t.mock.method(nodemailer, 'createTransport', options => {
+    assert.equal(options, config.options);
+    return {
+      sendMail: async message => { sent = message; return { accepted: accepted ? [message.to] : [], rejected: accepted ? [] : [message.to] }; },
+      close: () => { closed++; },
+    };
+  });
+  await sendSmtpEmail(config, 'student@example.test', 'Reminder', 'Session starts tomorrow', '<reminder@example.test>');
+  assert.deepEqual(sent, { from: smtpEnv.EMAIL_FROM, to: 'student@example.test', subject: 'Reminder', text: 'Session starts tomorrow', messageId: '<reminder@example.test>' });
+  accepted = false;
+  await assert.rejects(sendSmtpEmail(config, 'student@example.test', 'Reminder', 'Session starts tomorrow'), /recipient not accepted/);
+  assert.equal(closed, 2);
+});

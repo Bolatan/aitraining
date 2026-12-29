@@ -67,8 +67,12 @@ Use independent Preview and Production databases. Do not use the production data
 | JWT_SECRET | Existing strong signing secret; required in production. Rotate an insecure old default and require users to sign in again if necessary. |
 | APP_URL | Canonical HTTPS deployed origin, e.g. https://your-training-domain.example |
 | PAYSTACK_SECRET_KEY | Paystack test key for staging; live key only for production. Configure webhook URL: /api/payments/webhook. |
-| RESEND_API_KEY | Resend API key for verification, resets, invitations and reminders. |
-| EMAIL_FROM | Verified sender address/domain in Resend; e.g. Training <training@example.com>. |
+| SMTP_HOST | SMTP hostname for Nodemailer (e.g. your mail provider's SMTP server). |
+| SMTP_PORT | SMTP port; defaults to 587 (STARTTLS). Use 465 for implicit TLS. |
+| SMTP_SECURE | `false` for STARTTLS (587), `true` for implicit TLS (465); defaults according to the port. TLS and certificate validation are mandatory. |
+| SMTP_USER | SMTP authentication username. |
+| SMTP_PASS | SMTP authentication password or provider-specific app password. `SMTP_PASSWORD` is also accepted. |
+| EMAIL_FROM | Provider-authorized sender; e.g. Training <training@example.com>. `SMTP_FROM` is also accepted. |
 | GROQ_API_KEY | Optional; enables generative AI tutor. |
 | GROQ_MODEL | Optional; defaults to openai/gpt-oss-20b. |
 | CRON_SECRET | Long random secret for /api/cron/reminders. Vercel cron sends the bearer secret. |
@@ -76,8 +80,12 @@ Use independent Preview and Production databases. Do not use the production data
 | ALLOW_MEMORY_DB | Explicit local-only opt-in to an in-memory database when no persistent URI is configured. Never used in production. |
 | ALLOW_PREVIEW_MIGRATION | Set true only on a dedicated staging MongoDB if testing the one-time curriculum revision in preview. |
 
+### Email delivery
+
+The application sends verification, password recovery, corporate invitations and mentorship reminders using Nodemailer SMTP. Configure the SMTP variables on Vercel and redeploy. Set `APP_URL` to the canonical HTTPS origin so account links point to the correct environment. Use a mail provider that supports authenticated SMTP over port 587 or 465 from Vercel; confirm provider-specific authentication requirements. No HTTP email API key is needed. Keep credentials in server-side environment variables, never in source or `NEXT_PUBLIC_*` variables. The readiness indicator checks configuration, not server connectivity or inbox delivery. Reminder records maintain the existing database claim/sent safeguards and stable Message-ID for retry tracing; SMTP cannot guarantee deduplication if a delivery is accepted before a transient connection or database failure.
+
 ### Data preservation and deployment
 
 Back up the production database before deploying. Existing User, Module, Progress, CapstoneSubmission, Session and Message collections and IDs are retained. The auto-seeder inserts missing curriculum only (does not delete or replace modules). The requested one-time curriculum revision runs in production or explicitly opted-in preview, retains original module IDs and archives each old quiz within its module as a private priorQuiz field. It updates only the known eight original section records once, replacing legacy tool references and the quiz question banks; existing scores/progress are untouched. Existing manually created modules can be edited in Course CMS. Existing users whose email has never been verified can voluntarily verify it; new users must. Use isolated preview/staging to avoid modifying live data.
 
-Run `npm test` (Node 24), `npm run build`, and `npx tsc --noEmit` after Next generates route types. Test Paystack in test mode and Resend with a verified sender; run reminder GET with Authorization: Bearer CRON_SECRET in an isolated environment. Confirm the current production JWT secret, MongoDB URI, and initial admin password are secure before deployment. Rotate any prior demo credentials through password recovery or controlled admin provisioning. Do not run the legacy destructive seed script from older branches.
+Run `npm test` (Node 24), `npm run build`, and `npx tsc --noEmit` after Next generates route types. Test Paystack in test mode and Nodemailer via your SMTP provider with an authorized sender; run reminder GET with Authorization: Bearer CRON_SECRET in an isolated environment. Confirm the current production JWT secret, MongoDB URI, and initial admin password are secure before deployment. Rotate any prior demo credentials through password recovery or controlled admin provisioning. Do not run the legacy destructive seed script from older branches.

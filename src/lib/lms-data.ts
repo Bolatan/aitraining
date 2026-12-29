@@ -3,10 +3,11 @@ import { Assignment, Submission, Discussion, Reply, AccessGrant, Certificate, Co
 import { activeModules, requiredModules, progressSummary } from './lms-core';
 import { courseSettings } from './lms-payments';
 import type { TokenPayload } from './auth';
+import { smtpConfigured } from './smtp-mail';
 
 export async function learnerData(user: TokenPayload) {
   const [settings, payments] = await Promise.all([courseSettings(), Payment.find({ userId: user.userId }).select('reference amount currency status paidAt createdAt').sort({ createdAt: -1 }).limit(30).lean()]);
-  const base = { user, settings, payments, configured: { payments: !!process.env.PAYSTACK_SECRET_KEY, email: !!(process.env.RESEND_API_KEY && process.env.EMAIL_FROM && process.env.APP_URL), ai: !!process.env.GROQ_API_KEY } };
+  const base = { user, settings, payments, configured: { payments: !!process.env.PAYSTACK_SECRET_KEY, email: smtpConfigured() && !!process.env.APP_URL, ai: !!process.env.GROQ_API_KEY } };
   const [companies, personal] = await Promise.all([
     user.emailVerified ? Company.find({ managerEmail: user.email }).lean() : [],
     User.findById(user.userId).select('leaderboardOptIn').lean(),
