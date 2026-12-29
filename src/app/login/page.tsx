@@ -52,10 +52,10 @@ export default function LoginPage() {
         <div className="w-full max-w-md space-y-8 bg-[#1B2330] p-8 rounded-2xl border border-slate-800 shadow-2xl">
           <div className="text-center">
             <h2 className="font-serif text-3xl font-bold tracking-tight text-white">
-              Student Sign In
+              Sign-in
             </h2>
             <p className="mt-2 text-xs text-slate-400">
-              Access your course modules, quizzes, and capstone portal.
+              Sign in to access your account.
             </p>
           </div>
 
@@ -78,7 +78,7 @@ export default function LoginPage() {
                   required
                   value={email}
                   onChange={(e) => setEmail(e.target.value)}
-                  placeholder="student@example.com"
+                  placeholder="name@example.com"
                   className="w-full pl-9 pr-3 py-2.5 bg-slate-900 border border-slate-700 rounded-lg text-sm text-white focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:border-transparent placeholder-slate-500"
                 />
               </div>
