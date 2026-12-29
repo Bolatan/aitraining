@@ -28,6 +28,7 @@ export async function POST(req: NextRequest) {
       return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
     }
 
+    if (!payload.isAuthorized && !payload.isAdmin) return NextResponse.json({ error: 'Enrol before submitting capstone work' }, { status: 403 });
     const { proposalUrl, deckUrl, infographicUrl, appUrl } = await req.json();
 
     if (!proposalUrl || !deckUrl || !infographicUrl || !appUrl) {

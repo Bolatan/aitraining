@@ -8,6 +8,17 @@ export interface IUser extends Document {
   isAdmin: boolean;
   isAuthorized: boolean;
   createdAt: Date;
+  role?: 'student' | 'tutor';
+  tutorId?: mongoose.Types.ObjectId;
+  verificationRequired?: boolean;
+  emailVerifiedAt?: Date;
+  verifyHash?: string;
+  verifyExpires?: Date;
+  resetHash?: string;
+  resetExpires?: Date;
+  sessionVersion?: number;
+  leaderboardOptIn?: boolean;
+  enrolledPaymentRefs?: string[];
 }
 
 const UserSchema = new Schema<IUser>({
@@ -17,6 +28,17 @@ const UserSchema = new Schema<IUser>({
   isAdmin: { type: Boolean, default: false },
   isAuthorized: { type: Boolean, default: false },
   createdAt: { type: Date, default: Date.now },
+  role: { type: String, enum: ['student', 'tutor'], default: 'student' },
+  tutorId: { type: Schema.Types.ObjectId, ref: 'User', index: true },
+  verificationRequired: { type: Boolean, default: false },
+  emailVerifiedAt: Date,
+  verifyHash: { type: String, select: false },
+  verifyExpires: { type: Date, select: false },
+  resetHash: { type: String, select: false },
+  resetExpires: { type: Date, select: false },
+  sessionVersion: { type: Number, default: 0 },
+  leaderboardOptIn: { type: Boolean, default: false },
+  enrolledPaymentRefs: { type: [String], select: false },
 });
 
 export const User: Model<IUser> = mongoose.models.User || mongoose.model<IUser>('User', UserSchema);
@@ -47,6 +69,9 @@ export interface IModule extends Document {
   quiz: IQuizQuestion[];
   isCapstone?: boolean;
   isToolkit?: boolean;
+  archived?: boolean;
+  curriculumVersion?: number;
+  priorQuiz?: IQuizQuestion[];
 }
 
 const ModuleSchema = new Schema<IModule>({
@@ -74,6 +99,9 @@ const ModuleSchema = new Schema<IModule>({
   ],
   isCapstone: { type: Boolean, default: false },
   isToolkit: { type: Boolean, default: false },
+  archived: { type: Boolean, default: false },
+  curriculumVersion: Number,
+  priorQuiz: { type: [Schema.Types.Mixed], select: false },
 });
 
 export const ModuleModel: Model<IModule> =
@@ -138,6 +166,9 @@ export interface ISession extends Document {
   endTime: Date;
   status: 'scheduled' | 'ongoing' | 'completed' | 'cancelled';
   roomId: string;
+  attendance?: 'present' | 'absent' | 'excused';
+  attendanceAt?: Date;
+  attendanceBy?: mongoose.Types.ObjectId;
   createdAt: Date;
 }
 
@@ -154,6 +185,9 @@ const SessionSchema = new Schema<ISession>({
     default: 'scheduled',
   },
   roomId: { type: String, required: true, unique: true },
+  attendance: { type: String, enum: ['present', 'absent', 'excused'] },
+  attendanceAt: Date,
+  attendanceBy: { type: Schema.Types.ObjectId, ref: 'User' },
   createdAt: { type: Date, default: Date.now },
 });
 

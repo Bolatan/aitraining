@@ -2,6 +2,8 @@ import { NextRequest, NextResponse } from 'next/server';
 import { connectToDatabase } from '@/lib/db';
 import { getUserFromRequest } from '@/lib/auth';
 import { Session, User } from '@/models';
+import { roomAllowed } from '@/lib/session-access';
+import { newSecret } from '@/lib/lms-core';
 
 export async function GET(req: NextRequest) {
   try {
@@ -17,6 +19,7 @@ export async function GET(req: NextRequest) {
     const sessionId = searchParams.get('id');
 
     if (sessionId) {
+      if (!await roomAllowed(authUser, null, sessionId)) return NextResponse.json({ error: 'Session not found' }, { status: 404 });
       const session = await Session.findById(sessionId)
         .populate('studentId', 'name email')
         .populate('adminId', 'name email');
@@ -27,6 +30,7 @@ export async function GET(req: NextRequest) {
     }
 
     if (roomId) {
+      if (!await roomAllowed(authUser, roomId)) return NextResponse.json({ error: 'Session not found' }, { status: 404 });
       const session = await Session.findOne({ roomId })
         .populate('studentId', 'name email')
         .populate('adminId', 'name email');
@@ -38,7 +42,8 @@ export async function GET(req: NextRequest) {
 
     let filter: Record<string, unknown> = {};
     if (!authUser.isAdmin) {
-      filter.studentId = authUser.userId;
+      if (authUser.role === 'tutor') filter.adminId = authUser.userId;
+      else filter.studentId = authUser.userId;
     } else {
       const studentId = searchParams.get('studentId');
       if (studentId) {
@@ -82,8 +87,9 @@ export async function POST(req: NextRequest) {
       return NextResponse.json({ error: 'Student not found' }, { status: 404 });
     }
 
-    const randomSuffix = Math.random().toString(36).substring(2, 8);
-    const roomId = `meet-${Date.now()}-${randomSuffix}`;
+    const start = new Date(startTime), end = new Date(endTime);
+    if (!Number.isFinite(start.getTime()) || !Number.isFinite(end.getTime()) || start >= end) return NextResponse.json({ error: 'Invalid session duration' }, { status: 400 });
+    const roomId = 'meet-' + newSecret();
 
     const newSession = await Session.create({
       title,
@@ -128,16 +134,18 @@ export async function PUT(req: NextRequest) {
     }
 
     // Check permissions
-    if (!authUser.isAdmin && session.studentId.toString() !== authUser.userId) {
+    if (!authUser.isAdmin && session.adminId.toString() !== authUser.userId && session.studentId.toString() !== authUser.userId) {
       return NextResponse.json({ error: 'Forbidden' }, { status: 403 });
     }
 
+    if (!authUser.isAdmin && session.adminId.toString() !== authUser.userId && (title !== undefined || description !== undefined || startTime !== undefined || endTime !== undefined || !['ongoing', 'completed'].includes(status))) return NextResponse.json({ error: 'Forbidden' }, { status: 403 });
     if (title !== undefined) session.title = title;
     if (description !== undefined) session.description = description;
     if (startTime !== undefined) session.startTime = new Date(startTime);
     if (endTime !== undefined) session.endTime = new Date(endTime);
     if (status !== undefined) session.status = status;
 
+    if (!Number.isFinite(session.startTime.getTime()) || !Number.isFinite(session.endTime.getTime()) || session.startTime >= session.endTime) return NextResponse.json({ error: 'Invalid session duration' }, { status: 400 });
     await session.save();
 
     const updatedSession = await Session.findById(session._id)
@@ -170,9 +178,9 @@ export async function DELETE(req: NextRequest) {
       return NextResponse.json({ error: 'Session ID is required' }, { status: 400 });
     }
 
-    await Session.findByIdAndDelete(id);
+    await Session.findByIdAndUpdate(id, { $set: { status: 'cancelled' } });
 
-    return NextResponse.json({ message: 'Session cancelled and deleted' });
+    return NextResponse.json({ message: 'Session cancelled' });
   } catch (error: unknown) {
     console.error('Error deleting session:', error);
     return NextResponse.json({ error: 'Failed to delete session' }, { status: 500 });

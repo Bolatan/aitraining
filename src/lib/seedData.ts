@@ -1,4 +1,7 @@
-export const modulesData = [
+import { expandQuiz } from "./quiz-expansion";
+import { updateToolReferences } from "./curriculum-update";
+
+const initialModules = [
   {
     order: 1,
     slug: 'windows-11-fundamentals',
@@ -246,29 +249,29 @@ export const modulesData = [
       'Prototype a working web application from plain language in Bolt',
       'Add a database with MongoDB when the application needs to remember data',
       'Push the codebase to GitHub, then deploy free on Vercel\'s Hobby plan',
-      'Hand Jules a scoped task and merge its result',
+      'Use ChatGPT Business and v0 by Vercel for a scoped improvement, review and merge its result',
       'You can also add your custom domain to vercel',
     ],
     lessons: [
       {
         tag: 'Definitions',
         heading: 'Two terms worth knowing',
-        body: '• Agentic AI: An AI system that plans and carries out a multi-step task with some independence — it decides what to do next, takes actions, checks its own results, and comes back when the task is done.\nExample in this module: Jules plans, edits code across files, runs tests, and opens a pull request largely on its own.\n\n• Vibe Coding: Building software by describing what you want in plain language and letting an AI tool generate and revise the working code — iterating against the running result instead of writing every line by hand.\nExample in this module: prototyping in Bolt.',
+        body: '• Agentic AI: An AI system that plans and carries out a multi-step task with some independence — it decides what to do next, takes actions, checks its own results, and comes back when the task is done.\nExample in this module: ChatGPT Business assists with planning, code review and revisions; v0 by Vercel helps generate and iterate interfaces. Test generated changes before opening a pull request.\n\n• Vibe Coding: Building software by describing what you want in plain language and letting an AI tool generate and revise the working code — iterating against the running result instead of writing every line by hand.\nExample in this module: prototyping in Bolt.',
       },
       {
         tag: 'Pipeline',
         heading: 'Five steps, one pipeline',
-        body: '1. Bolt — vibe coding in practice: Describe the application in plain language; iterate against the live in-browser preview.\n2. MongoDB (if needed): Ask Bolt or Jules to connect the application to a free MongoDB Atlas database for anything that must persist.\n3. GitHub: Push the project here; it becomes the permanent, versioned source of truth.\n4. Vercel (Hobby): Import the repo; every push to main auto-deploys, every pull request gets a preview URL.\n5. Jules — agentic AI in practice: Give it one scoped task; review its plan and diff, then merge.\n(Note: You can also add your custom domain to Vercel.)',
+        body: '1. Bolt — vibe coding in practice: Describe the application in plain language; iterate against the live in-browser preview.\n2. MongoDB (if needed): Ask Bolt, ChatGPT Business or v0 by Vercel to help connect the application to a free MongoDB Atlas database for anything that must persist.\n3. GitHub: Push the project here; it becomes the permanent, versioned source of truth.\n4. Vercel (Hobby): Import the repo; every push to main auto-deploys, every pull request gets a preview URL.\n5. ChatGPT Business and v0 by Vercel — AI-assisted development: Give the tools one scoped task; review the proposed changes and test before merging.\n(Note: You can also add your custom domain to Vercel.)',
       },
       {
         tag: 'The Loop',
         heading: 'The loop, end to end',
-        body: 'Bolt (prototype fast, in the browser) → GitHub (source of truth, version history) → Vercel (Hobby plan, live + preview URLs) → Jules (scoped fixes, tests, small PRs) → merge → automatic Vercel redeploy.',
+        body: 'Bolt (prototype fast, in the browser) → GitHub (source of truth, version history) → Vercel (Hobby plan, live + preview URLs) → ChatGPT Business + v0 by Vercel (scoped improvements, tests, reviewed PRs) → merge → automatic Vercel redeploy.',
       },
     ],
     exercise:
-      'Build an app prototype in Bolt, connect MongoDB if needed, push to GitHub, deploy on Vercel, and assign Jules one scoped task to complete.',
-    tip: 'Give Jules one scoped task; review its plan and diff, then merge.',
+      'Build an app prototype in Bolt, connect MongoDB if needed, push to GitHub, deploy on Vercel, and use ChatGPT Business and v0 by Vercel for a scoped improvement.',
+    tip: 'Give ChatGPT Business and v0 by Vercel one scoped task; review code and test before merging.',
     quiz: [
       {
         questionText: 'What defines "Vibe Coding" in software development?',
@@ -372,7 +375,7 @@ export const modulesData = [
       {
         tag: 'Toolkit Matrix',
         heading: 'Complete Course Toolkit & Cost Summary',
-        body: '• Windows 11 — Best for: The desktop, windows, and files everything else in this course runs inside | Cost: ₦0 (Free — included with your PC)\n• Word — Best for: Polished, structured text documents and proposals | Cost: ₦0 (Free web version), or with an Office licence\n• PowerPoint — Best for: Visual, spoken narratives — slide decks and pitches | Cost: ₦0 (Free web version), or with an Office licence\n• Excel — Best for: Numbers, budgets in Nigerian Naira (₦), and simple charts | Cost: ₦0 (Free web version), or with an Office licence\n• Claude — Best for: Drafting and thinking partner for outlines, proposals, and copy | Cost: ₦0 (Free plan), no card required\n• ChatGPT — Best for: Generating and iterating infographic images | Cost: ₦0 (Free tier), with account-based usage limits\n• Bolt.new — Best for: Rapid, full-stack application prototyping — vibe coding | Cost: ₦0 (Free tier), daily token allowance\n• Cybersecurity Principles — Best for: Governance, risk management, framework applications, and practical security operations | Cost: ₦0 (Free course module)\n• MongoDB (Atlas) — Best for: Optional database for an application that needs to store data | Cost: ₦0 (Free Atlas tier available)\n• GitHub — Best for: Version control and the handoff point between every Module 5 tool | Cost: ₦0 (Free) for personal public and private repos\n• Vercel (Hobby) — Best for: Free hosting with automatic deploys from GitHub | Cost: ₦0 (Free) for personal, non-commercial projects\n• Google Jules — Best for: Agentic, autonomous bug fixes, tests, and small features | Cost: ₦0 (Free introductory tier), daily task allowance',
+        body: '• Windows 11 — Best for: The desktop, windows, and files everything else in this course runs inside | Cost: ₦0 (Free — included with your PC)\n• Word — Best for: Polished, structured text documents and proposals | Cost: ₦0 (Free web version), or with an Office licence\n• PowerPoint — Best for: Visual, spoken narratives — slide decks and pitches | Cost: ₦0 (Free web version), or with an Office licence\n• Excel — Best for: Numbers, budgets in Nigerian Naira (₦), and simple charts | Cost: ₦0 (Free web version), or with an Office licence\n• Claude — Best for: Drafting and thinking partner for outlines, proposals, and copy | Cost: ₦0 (Free plan), no card required\n• ChatGPT — Best for: Generating and iterating infographic images | Cost: ₦0 (Free tier), with account-based usage limits\n• Bolt.new — Best for: Rapid, full-stack application prototyping — vibe coding | Cost: ₦0 (Free tier), daily token allowance\n• Cybersecurity Principles — Best for: Governance, risk management, framework applications, and practical security operations | Cost: ₦0 (Free course module)\n• MongoDB (Atlas) — Best for: Optional database for an application that needs to store data | Cost: ₦0 (Free Atlas tier available)\n• GitHub — Best for: Version control and the handoff point between every Module 5 tool | Cost: ₦0 (Free) for personal public and private repos\n• Vercel (Hobby) — Best for: Free hosting with automatic deploys from GitHub | Cost: ₦0 (Free) for personal, non-commercial projects\n• ChatGPT Business — Best for: Scoped development planning, code review and AI-assisted improvements | Cost: Paid workspace plan; check current pricing.\n• v0 by Vercel — Best for: Generating and iterating interfaces and application code from prompts | Cost: Plan-dependent usage',
       },
     ],
     exercise:
@@ -400,7 +403,7 @@ export const modulesData = [
       {
         tag: 'Capstone Steps',
         heading: 'Five capstone steps',
-        body: '1. Use Claude (Module 3) to draft a one-page proposal for a small application idea, then format it properly in Word (Module 2).\n2. Design one supporting infographic for the proposal in ChatGPT (Module 4), fact-checked against your own numbers.\n3. Turn the proposal\'s narrative into a short PowerPoint deck (Module 2 + 3), using your Office and Windows shortcuts to move fast.\n4. Apply Cybersecurity Principles (Module 6) to ensure identity, access, and data security standards are planned for the project.\n5. Build the application itself in Bolt, add MongoDB if it needs to store data, push it to GitHub, deploy it on Vercel, and send Jules at least one real improvement task (Module 5).\n6. Present the finished package — proposal, deck, infographic, and a working link to the live application.',
+        body: '1. Use Claude (Module 3) to draft a one-page proposal for a small application idea, then format it properly in Word (Module 2).\n2. Design one supporting infographic for the proposal in ChatGPT (Module 4), fact-checked against your own numbers.\n3. Turn the proposal\'s narrative into a short PowerPoint deck (Module 2 + 3), using your Office and Windows shortcuts to move fast.\n4. Apply Cybersecurity Principles (Module 6) to ensure identity, access, and data security standards are planned for the project.\n5. Build the application itself in Bolt, add MongoDB if it needs to store data, push it to GitHub, deploy it on Vercel, and use ChatGPT Business and v0 by Vercel for at least one real improvement task (Module 5).\n6. Present the finished package — proposal, deck, infographic, and a working link to the live application.',
       },
     ],
     exercise:
@@ -421,3 +424,10 @@ export const modulesData = [
     isCapstone: true,
   },
 ];
+
+export const modulesData = initialModules.map(module => ({ ...module,
+  objectives: module.objectives.map(updateToolReferences),
+  lessons: module.lessons.map(lesson => ({ ...lesson, body: updateToolReferences(lesson.body) })),
+  quiz: expandQuiz(module.slug, module.quiz),
+  curriculumVersion: 2,
+}));

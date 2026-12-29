@@ -24,7 +24,10 @@ export async function GET(req: NextRequest) {
         name: user.name,
         email: user.email,
         isAdmin: user.isAdmin,
-        isAuthorized: user.isAuthorized,
+        isAuthorized: payload.isAuthorized,
+        role: payload.role,
+        emailVerified: payload.emailVerified,
+        verificationRequired: payload.verificationRequired,
         createdAt: user.createdAt,
       },
     });

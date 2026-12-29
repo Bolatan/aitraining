@@ -70,7 +70,7 @@ export default function LandingPage() {
       bgClass: 'bg-[#3F6249]/20 border-[#3F6249]/40',
       badgeBg: 'bg-[#3F6249]',
       icon: Rocket,
-      desc: 'Agentic AI & vibe coding pipeline: Bolt prototype → MongoDB Atlas → GitHub → Vercel Hobby → Google Jules agent tasks.',
+      desc: 'Agentic AI & vibe coding pipeline: Bolt prototype → MongoDB Atlas → GitHub → Vercel Hobby → ChatGPT Business + v0 by Vercel improvements.',
       time: '3 hrs',
     },
     {
@@ -106,7 +106,7 @@ export default function LandingPage() {
           </h1>
 
           <p className="text-lg sm:text-xl text-slate-300 max-w-3xl mx-auto mb-10 leading-relaxed font-light">
-            Windows 11 — Word, PowerPoint & Excel — Claude prompting, ChatGPT infographics, vibe coding with Bolt/GitHub/Vercel, and Cybersecurity Principles.
+            Windows 11 — Word, PowerPoint & Excel — Claude prompting, ChatGPT infographics, vibe coding with Bolt, ChatGPT Business, v0 by Vercel, GitHub and Vercel, and Cybersecurity Principles.
           </p>
 
           <div className="flex flex-col sm:flex-row items-center justify-center gap-4 mb-14">
@@ -279,7 +279,7 @@ export default function LandingPage() {
                 Course Toolkit Summary
               </h3>
               <p className="text-xs text-slate-400 leading-relaxed mb-4">
-                Reference table covering Windows 11, MS Office, Claude, ChatGPT, Bolt, MongoDB Atlas, Cybersecurity Principles, GitHub, Vercel Hobby, and Google Jules.
+                Reference table covering Windows 11, MS Office, Claude, ChatGPT, Bolt, MongoDB Atlas, Cybersecurity Principles, GitHub, Vercel Hobby, and ChatGPT Business and v0 by Vercel.
               </p>
             </div>
 
@@ -289,7 +289,7 @@ export default function LandingPage() {
                 <span className="text-emerald-400 font-semibold">₦0 Free Tier</span>
               </div>
               <div className="flex justify-between py-1">
-                <span>Google Jules Agent</span>
+                <span>ChatGPT Business + v0</span>
                 <span className="text-indigo-300 font-semibold">₦0 Free Tier</span>
               </div>
             </div>

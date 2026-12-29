@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { connectToDatabase } from '@/lib/db';
-import { Progress, User } from '@/models';
+import { Progress, User, ModuleModel } from '@/models';
 import { getUserFromRequest } from '@/lib/auth';
 
 export async function GET(req: NextRequest) {
@@ -48,13 +48,14 @@ export async function POST(req: NextRequest) {
       return NextResponse.json({ error: 'User not found' }, { status: 404 });
     }
 
-    if (!user.isAuthorized && !user.isAdmin) {
+    if (!payload.isAuthorized && !payload.isAdmin) {
       return NextResponse.json(
         { error: 'Course token authorization required before accessing modules' },
         { status: 403 }
       );
     }
 
+    if (!await ModuleModel.exists({ _id: moduleId, archived: { $ne: true } })) return NextResponse.json({ error: 'Module not found' }, { status: 404 });
     let progress = await Progress.findOne({ userId: user._id, moduleId });
 
     if (!progress) {

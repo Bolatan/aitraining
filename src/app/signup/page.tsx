@@ -63,7 +63,7 @@ export default function SignupPage() {
           <div className="bg-amber-500/10 border border-amber-500/30 rounded-lg p-3 text-xs text-amber-300 flex items-start space-x-2">
             <Key className="w-4 h-4 shrink-0 text-amber-400 mt-0.5" />
             <span>
-              Note: Full course module access requires token authorization from the admin after registration.
+              Note: Verify your email after registration, then enrol using payment, a corporate invitation or an access code.
             </span>
           </div>
 
@@ -118,7 +118,7 @@ export default function SignupPage() {
                 <input
                   type="password"
                   required
-                  minLength={6}
+                  minLength={10}
                   value={password}
                   onChange={(e) => setPassword(e.target.value)}
                   placeholder="••••••••"

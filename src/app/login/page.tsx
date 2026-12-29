@@ -130,6 +130,7 @@ export default function LoginPage() {
             </button>
           </form>
 
+          <p className="text-center text-xs"><Link href="/account?mode=request-reset" className="text-indigo-300 hover:underline">Forgot password?</Link></p>
           <p className="text-center text-xs text-slate-400">
             Don&apos;t have an account?{' '}
             <Link href="/signup" className="text-indigo-400 font-semibold hover:underline">

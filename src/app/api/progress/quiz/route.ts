@@ -10,6 +10,7 @@ export async function POST(req: NextRequest) {
       return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
     }
 
+    if (!payload.isAuthorized && !payload.isAdmin) return NextResponse.json({ error: 'Enrol before attempting quizzes' }, { status: 403 });
     const { moduleId, answers } = await req.json();
 
     if (!moduleId || !Array.isArray(answers)) {
@@ -24,7 +25,7 @@ export async function POST(req: NextRequest) {
     }
 
     const moduleDoc = await ModuleModel.findById(moduleId);
-    if (!moduleDoc) {
+    if (!moduleDoc || moduleDoc.archived) {
       return NextResponse.json({ error: 'Module not found' }, { status: 404 });
     }
 
@@ -32,6 +33,7 @@ export async function POST(req: NextRequest) {
       return NextResponse.json({ error: 'Module has no quiz' }, { status: 400 });
     }
 
+    if (answers.length !== moduleDoc.quiz.length || answers.some((a, i) => !Number.isInteger(a) || a < 0 || a >= moduleDoc.quiz[i].options.length)) return NextResponse.json({ error: 'Submit one answer per question' }, { status: 400 });
     let correctCount = 0;
     const totalQuestions = moduleDoc.quiz.length;
 
@@ -74,6 +76,7 @@ export async function POST(req: NextRequest) {
       score,
       correctCount,
       totalQuestions,
+      review: moduleDoc.quiz.map((q, i) => ({ question: q.questionText, selected: q.options[answers[i]], correct: q.options[q.correctAnswerIndex], isCorrect: answers[i] === q.correctAnswerIndex })),
       progress,
     });
   } catch (error: unknown) {
